@@ -1,0 +1,8 @@
+{
+  // Deploy the compiled tgcloud/ folder with `npm run deploy` (build + push).
+  // Build output is plain JS; only `.js` files under tgcloud/ are deployed.
+  // "schedules": {
+  //   "daily-digest": { "task": "digest", "cron": "0 6 * * *" }
+  // },
+  "$schema": "./node_modules/@tgcloud/cli/schema/tgcloud.json"
+}

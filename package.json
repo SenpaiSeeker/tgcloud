@@ -1,0 +1,23 @@
+{
+  "name": "tgcloud-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TypeScript Telegram bot framework for Telegram Serverless (tgcloud), plus a ready-to-deploy example bot",
+  "scripts": {
+    "gen": "node scripts/generate-types.mjs",
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "pretest": "npm run build",
+    "test": "node --import ./test/setup.ts --test test/*.test.ts",
+    "check": "npm run typecheck && npm test",
+    "deploy": "npm run build && tgcloud push",
+    "status": "tgcloud status",
+    "run": "tgcloud run"
+  },
+  "devDependencies": {
+    "@tgcloud/cli": "^0.3.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^7.1.2"
+  }
+}

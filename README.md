@@ -1,0 +1,152 @@
+# tgcloud-bot
+
+Library TypeScript lengkap untuk bot Telegram di **Telegram Serverless (tgcloud)**, plus satu bot contoh siap deploy.
+
+Asumsi: runtime tgcloud hanya menjalankan file `.js` murni di dalam `tgcloud/` (tanpa `node_modules`, tanpa `Buffer`, tanpa timer, hanya `sdk` + modul relatif). Karena itu source TypeScript ada di `src/` dan di-compile `tsc` ke `tgcloud/`. **`tgcloud push` tidak melakukan build** — selalu pakai `npm run deploy` (build + push).
+
+## Struktur
+
+```
+src/
+  lib/tgbot/                 library
+    telegram/
+      types.generated.ts     Bot API 10.5 — 425 tipe (Update, Message, Chat, ...)
+      methods.generated.ts   Bot API 10.5 — 194 method (BotApi interface)
+    sdk.d.ts                 deklarasi ambient modul `sdk`, `sdk/api`, `sdk/fetch`, `sdk/tasks`, `sdk/db`
+    runtime.ts               interface Runtime (api, kv, cache, tasks, fetch, now)
+    tgcloud_runtime.ts       satu-satunya file yang import 'sdk' (create_tgcloud_runtime)
+    tgcloud.ts               create_bot() untuk runtime live
+    types.ts                 UpdatePayloads, UpdateType, Context, Handler, Middleware, TgError
+    context.ts               Context<T>: getter + shortcut reply/edit/session
+    bot.ts                   Bot: router + middleware chain, handler(type) untuk tgcloud
+    command.ts               parse_command, split_args
+    filters.ts               chat_type, is_private, from_user, has_text, text_matches, ...
+    keyboard.ts              inline/reply keyboard builder, callback_data <= 64 byte
+    format.ts                escape HTML/MarkdownV2, html`` tag, split_text, truncate
+    session.ts               SessionStore di kv/cache (scope chat/user/chat_user, ttl)
+    conversation.ts          Conversation<T>: dialog multi-langkah di atas session
+    ratelimit.ts             rate_limit middleware (atomic incr, window)
+    errors.ts                is_bot_api_error, is_flood_wait, get_retry_after, with_retries
+    keys.ts                  storage_key: sanitasi key kv/cache
+    entry.ts                 define_handler, define_task, define_endpoint, reschedule
+    index.ts                 barrel export
+  lib/bot.ts                 bot contoh (semua fitur)
+  handlers/                  message.ts, callback_query.ts, inline_query.ts
+  tasks/remind.ts            contoh task (/remind)
+  endpoints/me.ts            contoh endpoint Mini App
+  schema.ts                  placeholder schema db
+scripts/
+  api.json                   spec Bot API mentah (PaulSonOfLars/telegram-bot-api-spec)
+  generate-types.mjs         generator tipe + method
+test/                        test suite (node:test, mock `sdk` via module.registerHooks)
+tgcloud/                     hasil build (gitignored) — inilah yang di-push
+tgcloud.jsonc                konfigurasi project/schedules
+```
+
+## Mulai
+
+```bash
+npm install
+npx tgcloud login          # tempel token dari BotFather (menu Serverless)
+npm run gen                # opsional — regenerate tipe dari scripts/api.json
+npm run check              # typecheck + build + 61 test
+npm run deploy             # build + tgcloud push
+```
+
+Test cepat di cloud tanpa deploy penuh:
+
+```bash
+npm run run -- handlers/message '{"message_id":1,"date":1767000000,"chat":{"id":123,"type":"private"},"from":{"id":123,"is_bot":false,"first_name":"Ann"},"text":"/start"}'
+```
+
+## Contoh pemakaian
+
+```ts
+// src/lib/bot.ts
+import { create_bot, html, inline_button, inline_keyboard, callback_data } from './tgbot/index.ts';
+
+export const bot = create_bot({ username: 'MyBot' });
+
+bot.command('start', async (ctx) => {
+  await ctx.reply_html(
+    html`<b>Halo, ${ctx.from?.first_name}</b>`,
+    { reply_markup: inline_keyboard([[inline_button('Bantuan', callback_data('menu', 'help'))]]) },
+  );
+});
+
+bot.callback('menu', async (ctx) => {
+  await ctx.answer();
+  if (ctx.callback_parts[0] === 'help') await ctx.edit_html('<b>Bantuan</b>');
+});
+
+bot.on('inline_query', async (ctx) => {
+  await ctx.api.answerInlineQuery({
+    inline_query_id: ctx.payload.id,
+    results: [{ type: 'article', id: 'echo', title: ctx.payload.query || 'kosong',
+      input_message_content: { message_text: ctx.payload.query } }],
+  });
+});
+```
+
+```ts
+// src/handlers/message.ts
+import { bot } from '../lib/bot.ts';
+export default bot.handler('message');     // → tgcloud/handlers/message.js
+```
+
+Handler menerima payload sesuai tipe update (`Message`, `CallbackQuery`, ...), `ctx.update` berisi `Update` lengkap dari tgcloud. `src/lib/bot.ts` di repo adalah bot contoh lengkap: `/start`, `/help`, `/ping`, `/id`, `/count` (session), `/feedback` (Conversation), `/remind` (task), `/keyboard`, callback `menu:*` dan `counter:*`, inline query, rate limit, fallback, error handler.
+
+## Ringkasan API
+
+| Area | Yang tersedia |
+|------|---------------|
+| Bot API | `ctx.api` bertipe `BotApi` penuh; parameter method tervalidasi compile-time (`BotApiParamsOf<M>`, `BotApiResultOf<M>`, `InputFile` dari `sdk`) |
+| Context | `ctx.type/payload/update/from/chat/chat_id/user_id/text/caption/data/command/args`, `callback_rest`, `callback_parts`, `callback_match`, `hears_match`, `ctx.state` |
+| Kirim | `reply`, `reply_html`, `reply_markdown`, `reply_long` (auto-split 4096), `reply_photo/document/video/media_group/location`, `chat_action`, `answer`, `react` |
+| Edit | `edit`, `edit_html`, `edit_markup`, `delete_message` |
+| Router | `use`, `on(type\|types\|'*')`, `command(name\|names, fn, { include_edited })`, `hears(string\|RegExp)`, `callback(prefix\|RegExp\|predicate)`, `filter(pred, fn)`, `otherwise`, `catch`, `handler(type)`, `dispatch` |
+| Middleware | `(ctx, next) => ...`; handler terminal kecuali memanggil `next()`; error ditangkap `bot.catch` |
+| Session | `ctx.session<T>(name, { scope, ttl, storage, default })` → `get/peek/has/set/update/patch/clear`; disimpan di `kv` (default) atau `cache` |
+| Conversation | langkah `{ prompt, extra, on_text }`, validasi dengan string error, `/cancel`, `on_done`, `start(ctx)`, `middleware()` |
+| Rate limit | `rate_limit({ limit, window, prefix, storage, scope, key, on_limited })` |
+| Keyboard | `inline_button`, `url_button`, `web_app_button`, `switch_inline_button`, `copy_button`, `inline_keyboard`, `reply_keyboard`, `remove_keyboard`, `force_reply`, `callback_data(ns, ...parts)` (encode + guard 64 byte), `parse_callback_data` |
+| Format | `html\`...\`` (auto-escape), `raw`, `bold/italic/underline/strikethrough/spoiler/code/pre/link/mention`, `escape_html`, `escape_markdown_v2`, `split_text`, `truncate` |
+| Filters | `chat_type`, `is_private`, `is_group`, `is_channel`, `from_user`, `chat_id_is`, `has_text`, `has_caption`, `has_photo`, `has_document`, `has_video`, `has_voice`, `has_audio`, `has_animation`, `has_sticker`, `has_location`, `has_contact`, `has_poll`, `has_dice`, `is_reply`, `is_forwarded`, `is_bot_command`, `text_matches`, `command_is`, `is_chat_admin` |
+| Error | `is_bot_api_error`, `is_flood_wait`, `get_retry_after`, `is_blocked_by_user`, `get_migrate_to_chat_id`, `error_message`, `safe_call`, `with_retries` |
+| Entry | `define_handler`, `define_task`, `define_endpoint`, `reschedule(runtime, ctx, input, { delay\|at })`, `task_meta` |
+| Util | `storage_key`, `is_valid_storage_key`, `safe_key_part`, `fnv1a_hex`, `parse_command`, `split_args` |
+
+## Catatan runtime tgcloud
+
+- **Tanpa timer**: satu-satunya cara menunda kerja adalah `runtime.tasks.enqueue(name, input, { delay })` atau `{ at }`, maksimal 24 jam ke depan dan 10 enqueue per run. Task berjalan sekali; untuk lanjut/retry, panggil `reschedule()` dari dalam task.
+- **kv/cache**: key 1–128 karakter `[A-Za-z0-9_-.:/]`, value ≤ 64 KB, ttl 1–2.592.000 detik. `storage_key()` dan `ctx.session()` sudah menyanitasi key; `incr` atomik dipakai rate limiter.
+- **cache** bisa di-evict; session default ke `kv` yang durable.
+- `handlers/`, `tasks/`, `endpoints/` hanya satu level, namanya mengikuti tipe update / nama task / nama endpoint. Subfolder hanya boleh di `lib/`.
+- Bot API yang di-generate adalah **10.5 (22 November 2026)** — termasuk `setMessageReaction`, `guest_message`, `widget_query`, `managed_bot`, `subscription`, dll.
+- Regenerate tipe: ganti `scripts/api.json`, lalu `npm run gen`.
+
+## Test
+
+`npm test` menjalankan build lalu 61 test `node:test` (Node 26, native TS):
+
+- unit: format, command, keyboard/callback_data, keys, session, context, errors, filters, entry (`define_*`, `reschedule`), `create_bot`
+- router: urutan middleware, short-circuit, command/mention, `hears`, callback prefix/RegExp/predicate, fallback, error handler
+- conversation: langkah, validasi, cancel, pass-through command lain, per-user + ttl
+- rate limit: per user, global, custom key, kv vs cache
+- **compiled**: meng-import langsung `tgcloud/handlers/*.js`, `tgcloud/tasks/remind.js`, `tgcloud/endpoints/me.js` dan menjalankan alur `/start`, callback, percakapan feedback, inline query, `/remind` + task, endpoint — dengan `sdk` di-mock lewat `module.registerHooks` (`test/setup.ts`).
+
+## Deploy
+
+```bash
+npm run deploy             # tsc → tgcloud/, lalu tgcloud push
+```
+
+Contoh schedule di `tgcloud.jsonc`:
+
+```jsonc
+{
+  "schedules": {
+    "daily-digest": { "task": "digest", "cron": "0 6 * * *" }
+  }
+}
+```
