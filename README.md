@@ -12,8 +12,8 @@ Repo ini sekaligus package npm `tgcloud-bot` (`dist/` + CLI `tgcloud-bot sync`) 
 src/
   lib/tgbot/                 library
     telegram/
-      types.generated.ts     Bot API 10.5 — 425 tipe (Update, Message, Chat, ...)
-      methods.generated.ts   Bot API 10.5 — 194 method (BotApi interface)
+      types_generated.ts     Bot API 10.5 — 425 tipe (Update, Message, Chat, ...)
+      methods_generated.ts   Bot API 10.5 — 194 method (BotApi interface)
     sdk.d.ts                 deklarasi ambient modul `sdk`, `sdk/api`, `sdk/fetch`, `sdk/tasks`, `sdk/db`
     runtime.ts               interface Runtime (api, kv, cache, tasks, fetch, now)
     tgcloud_runtime.ts       satu-satunya file yang import 'sdk' (create_tgcloud_runtime)

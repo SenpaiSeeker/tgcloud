@@ -4,8 +4,8 @@
 // For the live tgcloud runtime (`create_bot`, `create_tgcloud_runtime`, sdk error classes)
 // import from `./tgcloud.ts` (package subpath `tgcloud-bot/tgcloud`) instead.
 
-export type * from './telegram/types.generated.ts';
-export type * from './telegram/methods.generated.ts';
+export type * from './telegram/types_generated.ts';
+export type * from './telegram/methods_generated.ts';
 export type * from './runtime.ts';
 
 export * from './types.ts';

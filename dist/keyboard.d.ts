@@ -1,4 +1,4 @@
-import type { ForceReply, InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup, ReplyKeyboardRemove } from './telegram/types.generated.js';
+import type { ForceReply, InlineKeyboardButton, InlineKeyboardMarkup, KeyboardButton, ReplyKeyboardMarkup, ReplyKeyboardRemove } from './telegram/types_generated.js';
 /** UTF-8 byte length without relying on TextEncoder. */
 export declare function utf8_length(text: string): number;
 /** Telegram caps `callback_data` at 64 bytes. Returns the data unchanged or throws. */

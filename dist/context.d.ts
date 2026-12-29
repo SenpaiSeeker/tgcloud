@@ -1,5 +1,5 @@
-import type { BotApi, AnswerCallbackQueryParams, EditMessageReplyMarkupParams, EditMessageTextParams, SendDocumentParams, SendLocationParams, SendMediaGroupParams, SendMessageParams, SendPhotoParams, SendRichMessageParams, SendVideoParams } from './telegram/methods.generated.js';
-import type { CallbackQuery, Chat, InlineKeyboardMarkup, InputRichMessage, Message, ReactionType, Update, User } from './telegram/types.generated.js';
+import type { BotApi, AnswerCallbackQueryParams, EditMessageReplyMarkupParams, EditMessageTextParams, SendDocumentParams, SendLocationParams, SendMediaGroupParams, SendMessageParams, SendPhotoParams, SendRichMessageParams, SendVideoParams } from './telegram/methods_generated.js';
+import type { CallbackQuery, Chat, InlineKeyboardMarkup, InputRichMessage, Message, ReactionType, Update, User } from './telegram/types_generated.js';
 import type { InputFile } from 'sdk';
 import type { Runtime } from './runtime.js';
 import type { TgHandlerContext, UpdateType } from './types.js';

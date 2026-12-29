@@ -10,7 +10,7 @@ import type {
   SendPhotoParams,
   SendRichMessageParams,
   SendVideoParams,
-} from './telegram/methods.generated.ts';
+} from './telegram/methods_generated.ts';
 import type {
   CallbackQuery,
   Chat,
@@ -20,7 +20,7 @@ import type {
   ReactionType,
   Update,
   User,
-} from './telegram/types.generated.ts';
+} from './telegram/types_generated.ts';
 import type { InputFile } from 'sdk';
 import type { Runtime } from './runtime.ts';
 import type { TgHandlerContext, UpdateType } from './types.ts';

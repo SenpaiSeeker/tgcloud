@@ -1,5 +1,5 @@
 import type { Context } from './context.ts';
-import type { SendMessageParams } from './telegram/methods.generated.ts';
+import type { SendMessageParams } from './telegram/methods_generated.ts';
 import type { Middleware } from './types.ts';
 import type { SessionOptions } from './session.ts';
 

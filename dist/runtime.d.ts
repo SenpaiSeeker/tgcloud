@@ -1,4 +1,4 @@
-import type { BotApi } from './telegram/methods.generated.js';
+import type { BotApi } from './telegram/methods_generated.js';
 /** Options accepted by `kv.get` / `kv.getMany` (consistent reads are rate-limited). */
 export interface KvGetOptions {
     consistent?: boolean;

@@ -1,6 +1,6 @@
 import type { InputFile } from 'sdk';
 export type { InputFile };
-import type * as Tg from './types.generated.js';
+import type * as Tg from './types_generated.js';
 /** Use this method to receive incoming updates using long polling (wiki). Returns an Array of Update objects. */
 export interface GetUpdatesParams {
     /** Identifier of the first update to be returned. Must be greater by one than the highest among the identifiers of previously received updates. By default, updates starting with the earliest unconfirmed update are returned. An update is considered confirmed as soon as getUpdates is called with an offset higher than its… */

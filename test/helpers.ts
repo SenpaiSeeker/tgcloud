@@ -7,7 +7,7 @@ import type {
   Message,
   Update,
   User,
-} from '../src/lib/tgbot/telegram/types.generated.ts';
+} from '../src/lib/tgbot/telegram/types_generated.ts';
 
 export function user(overrides: Partial<User> = {}): User {
   return { id: 100, is_bot: false, first_name: 'Ann', username: 'ann', ...overrides };

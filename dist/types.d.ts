@@ -1,4 +1,4 @@
-import type { Update, Chat, User } from './telegram/types.generated.js';
+import type { Update, Chat, User } from './telegram/types_generated.js';
 import type { Context } from './context.js';
 /**
  * Payload type for each update type. tgcloud calls `handlers/<type>.js` with the

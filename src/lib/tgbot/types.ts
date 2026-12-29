@@ -1,4 +1,4 @@
-import type { Update, Chat, User } from './telegram/types.generated.ts';
+import type { Update, Chat, User } from './telegram/types_generated.ts';
 import type { Context } from './context.ts';
 
 /**

@@ -1,4 +1,4 @@
-import type { CallbackQuery, Message } from './telegram/types.generated.ts';
+import type { CallbackQuery, Message } from './telegram/types_generated.ts';
 import { Context } from './context.ts';
 import type { Runtime } from './runtime.ts';
 import type {

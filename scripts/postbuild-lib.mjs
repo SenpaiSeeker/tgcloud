@@ -12,7 +12,7 @@ const dist_dir = join(root, 'dist');
 
 function rewrite_specifiers(text) {
   return text
-    .replaceAll('./telegram/methods.generated.ts', './telegram/methods.generated.js')
+    .replaceAll('./telegram/methods_generated.ts', './telegram/methods_generated.js')
     .replaceAll('./runtime.ts', './runtime.js')
     .replace(/(['"])(\.[^'"]+)\.ts\1/g, '$1$2.js$1');
 }

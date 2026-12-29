@@ -4,7 +4,7 @@
 
 import type { InputFile } from 'sdk';
 export type { InputFile };
-import type * as Tg from './types.generated.ts';
+import type * as Tg from './types_generated.ts';
 
 /** Use this method to receive incoming updates using long polling (wiki). Returns an Array of Update objects. */
 export interface GetUpdatesParams {

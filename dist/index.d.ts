@@ -1,6 +1,6 @@
 /// <reference path="./sdk.d.ts" />
-export type * from './telegram/types.generated.js';
-export type * from './telegram/methods.generated.js';
+export type * from './telegram/types_generated.js';
+export type * from './telegram/methods_generated.js';
 export type * from './runtime.js';
 export * from './types.js';
 export * from './keys.js';

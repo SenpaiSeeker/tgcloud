@@ -59,7 +59,7 @@ function header(comment) {
   ];
 }
 
-// ---------------------------------------------------------------- types.generated.ts
+// ---------------------------------------------------------------- types_generated.ts
 const types_out = [...header('gen'), ''];
 for (const t of Object.values(spec.types)) {
   if (INPUT_FILE_SKIP.has(t.name)) continue;
@@ -77,9 +77,9 @@ for (const t of Object.values(spec.types)) {
     types_out.push(`export interface ${t.name} {}`, '');
   }
 }
-writeFileSync(join(out_dir, 'types.generated.ts'), types_out.join('\n'));
+writeFileSync(join(out_dir, 'types_generated.ts'), types_out.join('\n'));
 
-// ------------------------------------------------------------- methods.generated.ts
+// ------------------------------------------------------------- methods_generated.ts
 const type_names = new Set(Object.keys(spec.types).filter((n) => !INPUT_FILE_SKIP.has(n)));
 const qualify = (name) => {
   if (!type_names.has(name)) throw new Error(`Unknown type reference in method signature: ${name}`);
@@ -90,7 +90,7 @@ const params_name = (method) => `${method[0].toUpperCase()}${method.slice(1)}Par
 const methods_out = [...header('gen')];
 methods_out.push(`import type { InputFile } from 'sdk';`);
 methods_out.push(`export type { InputFile };`);
-methods_out.push(`import type * as Tg from './types.generated.ts';`);
+methods_out.push(`import type * as Tg from './types_generated.ts';`);
 methods_out.push('');
 
 const declared = new Map();
@@ -125,7 +125,7 @@ methods_out.push('export type BotApiParamsOf<M extends BotApiMethodName> = Param
 methods_out.push('export type BotApiResultOf<M extends BotApiMethodName> = Awaited<ReturnType<BotApi[M]>>;');
 methods_out.push('');
 
-writeFileSync(join(out_dir, 'methods.generated.ts'), methods_out.join('\n'));
+writeFileSync(join(out_dir, 'methods_generated.ts'), methods_out.join('\n'));
 
 const counts = {
   spec: `${spec.version} (${spec.release_date})`,

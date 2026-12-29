@@ -1,5 +1,5 @@
 import type { Context } from './context.js';
-import type { SendMessageParams } from './telegram/methods.generated.js';
+import type { SendMessageParams } from './telegram/methods_generated.js';
 import type { Middleware } from './types.js';
 import type { SessionOptions } from './session.js';
 export interface ConversationState<T extends object> {

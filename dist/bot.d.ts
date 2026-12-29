@@ -1,4 +1,4 @@
-import type { CallbackQuery, Message } from './telegram/types.generated.js';
+import type { CallbackQuery, Message } from './telegram/types_generated.js';
 import { Context } from './context.js';
 import type { Runtime } from './runtime.js';
 import type { Handler, Middleware, Predicate, TgDefaultHandler, TgHandlerContext, UpdatePayloads, UpdateType } from './types.js';

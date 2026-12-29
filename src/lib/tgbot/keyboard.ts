@@ -6,7 +6,7 @@ import type {
   KeyboardButton,
   ReplyKeyboardMarkup,
   ReplyKeyboardRemove,
-} from './telegram/types.generated.ts';
+} from './telegram/types_generated.ts';
 import { TgError } from './types.ts';
 
 /** UTF-8 byte length without relying on TextEncoder. */

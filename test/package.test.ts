@@ -45,8 +45,8 @@ test('package.json is shaped as an installable ESM package', () => {
   assert.ok(existsSync(join(root, 'dist', 'index.js')));
   assert.ok(existsSync(join(root, 'dist', 'index.d.ts')));
   assert.ok(existsSync(join(root, 'dist', 'sdk.d.ts')));
-  assert.ok(existsSync(join(root, 'dist', 'telegram', 'types.generated.js')));
-  assert.ok(existsSync(join(root, 'dist', 'telegram', 'methods.generated.d.ts')));
+  assert.ok(existsSync(join(root, 'dist', 'telegram', 'types_generated.js')));
+  assert.ok(existsSync(join(root, 'dist', 'telegram', 'methods_generated.d.ts')));
 });
 
 test('dist declarations use .js specifiers and reference sdk.d.ts', () => {
@@ -59,10 +59,10 @@ test('dist declarations use .js specifiers and reference sdk.d.ts', () => {
   }
   const index_dts = readFileSync(join(root, 'dist', 'index.d.ts'), 'utf8');
   assert.match(index_dts, /^\/\/\/ <reference path="\.\/sdk\.d\.ts" \/>/);
-  assert.match(index_dts, /export type \* from '\.\/telegram\/types\.generated\.js';/);
+  assert.match(index_dts, /export type \* from '\.\/telegram\/types_generated\.js';/);
 
   const sdk_dts = readFileSync(join(root, 'dist', 'sdk.d.ts'), 'utf8');
-  assert.match(sdk_dts, /import\('\.\/telegram\/methods\.generated\.js'\)\.BotApi/);
+  assert.match(sdk_dts, /import\('\.\/telegram\/methods_generated\.js'\)\.BotApi/);
   assert.ok(!sdk_dts.includes('.generated.ts'));
 });
 
@@ -110,14 +110,14 @@ test('CLI sync copies runtime JS and TS source into a target project', async () 
 
     const js_files = walk_files(join(target, 'tgcloud', 'lib', 'tgbot'));
     assert.ok(js_files.includes('index.js'));
-    assert.ok(js_files.includes('telegram/types.generated.js'));
-    assert.ok(js_files.includes('telegram/methods.generated.js'));
+    assert.ok(js_files.includes('telegram/types_generated.js'));
+    assert.ok(js_files.includes('telegram/methods_generated.js'));
     assert.ok(js_files.every((f) => f.endsWith('.js')), 'only .js files go into tgcloud/lib/tgbot');
 
     const ts_files = walk_files(join(target, 'src', 'lib', 'tgbot'));
     assert.ok(ts_files.includes('index.ts'));
     assert.ok(ts_files.includes('sdk.d.ts'));
-    assert.ok(ts_files.includes('telegram/types.generated.ts'));
+    assert.ok(ts_files.includes('telegram/types_generated.ts'));
     assert.ok(ts_files.some((f) => f.endsWith('.ts')));
 
     const copied: Record<string, any> = await import(

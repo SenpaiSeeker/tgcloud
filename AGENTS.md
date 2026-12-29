@@ -13,7 +13,7 @@ Panduan orientasi untuk coding agent yang bekerja di repo ini. Baca seluruhnya s
 - Runtime tgcloud hanya menjalankan **`.js` murni** di dalam `tgcloud/`, tanpa `node_modules`, tanpa Node builtin (`fs`, `path`, `Buffer`, timer), dan hanya bisa import modul `'sdk'` + modul relatif. Karena itu TS di-compile dulu, dan library di project lain di-vendor lewat `tgcloud-bot sync`.
 - **Aturan emas:** import top-level `'sdk'` hanya boleh ada di `src/lib/tgbot/tgcloud_runtime.ts`. Modul library lain wajib *pure* (bisa jalan di Node biasa tanpa `sdk`).
 - Cara verifikasi standar: `npm run check` (typecheck + build `tgcloud/` + build `dist/` + test). Saat ini **67 test**, semua harus hijau.
-- Jangan edit file generated (`src/lib/tgbot/telegram/*.generated.ts`) atau `dist/` manual. Regenerate lewat script.
+- Jangan edit file generated (`src/lib/tgbot/telegram/*_generated.ts`) atau `dist/` manual. Regenerate lewat script.
 - Jangan commit: `tgcloud/`, `node_modules/`, `.tgcloud/`, `*.tgz`, token/credential.
 
 ---
@@ -97,8 +97,8 @@ Fakta platform yang membentuk seluruh desain library:
 │   │   ├── keys.ts                   storage_key, safe_key_part, fnv1a_hex, is_valid_storage_key
 │   │   ├── entry.ts                  define_handler, define_task, define_endpoint, task_meta, reschedule
 │   │   └── telegram/
-│   │       ├── types.generated.ts    AUTO-GENERATED — 425 tipe Bot API
-│   │       └── methods.generated.ts  AUTO-GENERATED — 194 method + BotApi + helper types
+│   │       ├── types_generated.ts    AUTO-GENERATED — 425 tipe Bot API
+│   │       └── methods_generated.ts  AUTO-GENERATED — 194 method + BotApi + helper types
 │   │
 │   ├── lib/bot.ts                    bot contoh (pakai library, import create_bot dari ./tgbot/tgcloud.ts)
 │   ├── handlers/
@@ -112,7 +112,7 @@ Fakta platform yang membentuk seluruh desain library:
 ├── bin/tgcloud-bot.mjs               CLI Node ESM (tidak di-compile): sync | --help | --version
 ├── scripts/
 │   ├── api.json                      spec Bot API mentah (input generator)
-│   ├── generate-types.mjs            generator → src/lib/tgbot/telegram/*.generated.ts
+│   ├── generate-types.mjs            generator → src/lib/tgbot/telegram/*_generated.ts
 │   └── postbuild-lib.mjs             post-process dist/ setelah tsc -p tsconfig.build.json
 ├── dist/                             ★ HASIL build:lib, DI-COMMIT (JS + .d.ts + sdk.d.ts)
 ├── tgcloud/                          ★ HASIL build contoh, GITIGNORED (yang di-push ke tgcloud)
@@ -163,7 +163,7 @@ interface Runtime {
 
 - `tgcloud_runtime.ts` — satu-satunya file dengan `import { api, kv, cache, tasks, fetch, InputFile, BotApiError, ... } from 'sdk'`. Mengekspor ulang kelas SDK (`InputFile`, `BotApiError`, `CacheError`, `KvError`, `TaskError`, `EndpointError`) dan `create_tgcloud_runtime(): Runtime` (`now = Math.floor(Date.now()/1000)`).
 - `tgcloud.ts` — `export * from './tgcloud_runtime.ts'` + `create_bot(options?: Omit<BotOptions,'runtime'>): Bot`. Ini entry yang butuh `sdk`.
-- `index.ts` — barrel **pure**: `export type *` dari `types.generated.ts`, `methods.generated.ts`, `runtime.ts`; `export *` dari semua modul inti **kecuali** `tgcloud_runtime.ts` dan `tgcloud.ts`. **Jangan** menambahkan export dari dua file itu ke `index.ts`.
+- `index.ts` — barrel **pure**: `export type *` dari `types_generated.ts`, `methods_generated.ts`, `runtime.ts`; `export *` dari semua modul inti **kecuali** `tgcloud_runtime.ts` dan `tgcloud.ts`. **Jangan** menambahkan export dari dua file itu ke `index.ts`.
 
 ### 5.3 `types.ts`
 
@@ -308,14 +308,14 @@ interface Runtime {
 - `task_meta(ctx)` — `ctx.task`.
 - `reschedule(runtime, ctx, input, options?)` — enqueue ulang `ctx.task.name` dengan input & opsi; `TgError('NO_TASK')` bila `ctx.task.name` tidak ada; `TgError('NO_TASKS')` bila `runtime.tasks` tidak ada.
 
-### 5.16 `telegram/*.generated.ts` & generator
+### 5.16 `telegram/*_generated.ts` & generator
 
 **Jangan edit manual.** Regenerate: ganti `scripts/api.json` → `npm run gen`.
 
-- `types.generated.ts`: untuk tiap tipe spec: interface (fields, `?` untuk optional, union types, doc comment) atau union alias untuk subtypes; `InputFile` di-skip (berasal dari `'sdk'`).
-- `methods.generated.ts`:
+- `types_generated.ts`: untuk tiap tipe spec: interface (fields, `?` untuk optional, union types, doc comment) atau union alias untuk subtypes; `InputFile` di-skip (berasal dari `'sdk'`).
+- `methods_generated.ts`:
   - `import type { InputFile } from 'sdk'; export type { InputFile };` → **satu-satunya generated file yang menyentuh `'sdk'` (type-only)**.
-  - `import type * as Tg from './types.generated.ts';`
+  - `import type * as Tg from './types_generated.ts';`
   - Untuk tiap method: `export interface <Method>Params { ... }` (field optional sesuai spec; semua tipe Telegram di-qualify `Tg.X`).
   - `export interface BotApi { method(params?: Params): Promise<Result>; ... }`; argumen `params` opsional jika tidak ada field required.
   - `export type BotApiMethodName = keyof BotApi;` `BotApiParamsOf<M> = Parameters<BotApi[M]>[0]`; `BotApiResultOf<M> = Awaited<ReturnType<BotApi[M]>>`.
@@ -346,7 +346,7 @@ interface Runtime {
 
 | Script | Isi | Efek |
 |---|---|---|
-| `gen` | `node scripts/generate-types.mjs` | regenerate `src/lib/tgbot/telegram/*.generated.ts` |
+| `gen` | `node scripts/generate-types.mjs` | regenerate `src/lib/tgbot/telegram/*_generated.ts` |
 | `build` | `tsc -p tsconfig.json` | compile seluruh `src/` → `tgcloud/` (contoh + library) |
 | `build:lib` | `tsc -p tsconfig.build.json && node scripts/postbuild-lib.mjs` | compile `src/lib/tgbot` → `dist/` + deklarasi + post-process |
 | `typecheck` | `tsc -p tsconfig.json --noEmit` | cek tipe source & contoh |
@@ -370,7 +370,7 @@ interface Runtime {
 
 - Extends `tsconfig.json`; override `rootDir: src/lib/tgbot`, `outDir: dist`, `declaration: true`; `include` hanya `src/lib/tgbot/**`.
 - `tsc` tidak menyalin `.d.ts` input (`sdk.d.ts`) ke `dist/`. `postbuild-lib.mjs`:
-  1. Copy `src/lib/tgbot/sdk.d.ts` → `dist/sdk.d.ts`, rewrite specifier `.ts` → `.js` (`./telegram/methods.generated.ts`, `./runtime.ts`).
+  1. Copy `src/lib/tgbot/sdk.d.ts` → `dist/sdk.d.ts`, rewrite specifier `.ts` → `.js` (`./telegram/methods_generated.ts`, `./runtime.ts`).
   2. Walk semua `dist/**/*.d.ts`, rewrite specifier relatif ber-ekstensi `.ts` → `.js` dengan regex `(['"])(\.[^'"]+)\.ts\1` → `$1$2.js$1`.
   3. Tambahkan `/// <reference path="./sdk.d.ts" />` di baris pertama `dist/index.d.ts` bila belum ada.
 - Konsekuensi: semua import relatif di source **wajib** berekstensi `.ts`; import relatif tanpa ekstensi tidak akan dibetulkan postbuild dan bisa merusak deklarasi.
@@ -431,7 +431,7 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 3. **Gaya nama.** Fungsi & variabel `snake_case`; tipe/interface/class/enum-like `PascalCase`; file library `snake_case.ts`. Konstanta boleh `UPPER_SNAKE_CASE` untuk tabel internal (`MESSAGE_TYPES`, dll.).
 4. **Komentar.** Hanya untuk hal non-obvious (alasan platform, edge case, format key). JSDoc singkat pada API publik/opsi. Tanpa komentar basa-basi, tanpa TODO/stub.
 5. **Tanpa dependency runtime.** Library tidak boleh import package npm apa pun; hanya modul relatif + (di `tgcloud_runtime.ts` saja) `'sdk'`. Jangan pakai Node builtin (`node:*`), `Buffer`, `process`, timer, `crypto`, dll. di modul yang di-deploy. Gunakan `runtime.now()`, `runtime.fetch`, `runtime.tasks`, `runtime.kv/cache`, dan JS standar (mis. loop untuk UTF-8 length, `Uint8Array` untuk bytes).
-6. **Pemisahan pure vs sdk.** `index.ts` dan semua modul inti tidak boleh menarik `sdk` (langsung atau tidak langsung). Yang boleh: `tgcloud_runtime.ts` (import nilai dari `'sdk'`), `tgcloud.ts` (re-export), `sdk.d.ts` (deklarasi ambient), dan type-only import `InputFile` di `methods.generated.ts`/`context.ts`. `test/package.test.ts` mengecek `dist/index.js` bebas `from 'sdk'`.
+6. **Pemisahan pure vs sdk.** `index.ts` dan semua modul inti tidak boleh menarik `sdk` (langsung atau tidak langsung). Yang boleh: `tgcloud_runtime.ts` (import nilai dari `'sdk'`), `tgcloud.ts` (re-export), `sdk.d.ts` (deklarasi ambient), dan type-only import `InputFile` di `methods_generated.ts`/`context.ts`. `test/package.test.ts` mengecek `dist/index.js` bebas `from 'sdk'`.
 7. **Runtime injection.** Modul inti hanya mengakses platform lewat `ctx.runtime` / argumen `runtime`. Jangan menambah akses global `sdk` di `Context`/`Bot`/`Session` dst. — itu merusak test tanpa hook.
 8. **Error.** Error pemakaian library → `throw new TgError(code, message)` dengan `code` stabil `UPPER_SNAKE` (`NO_CHAT`, `NO_EDIT_TARGET`, `NO_TASK`, `NO_TASKS`, `CALLBACK_DATA`, `CALLBACK_DATA_TOO_LONG`). Validasi argumen angka → `RangeError`. Error platform diteruskan apa adanya (biar pemanggil bisa cek `is_bot_api_error`). Empat helper `Message`/update jangan melempar untuk kondisi normal (mis. `answer` non-callback → `false`, `delete_message` tanpa message → `false`).
 9. **Bot chain.** Handler terminal kecuali memanggil `next()`. Jangan mengubah perilaku `next()` memoization tanpa test. `otherwise` selalu di ujung. `dispatch` menelan error setelah `report_error` dan return `true`.
@@ -442,7 +442,7 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 11. **Session & key.** Semua key kv/cache harus lolos `is_valid_storage_key` dan ≤ 128 char — gunakan `storage_key()`; jangan menyusun key mentah dari input user. Hormati batas TTL 2.592.000 detik dan value ≤ 64 KB.
 12. **Callback data.** Selalu lewat `callback_data()` / `inline_button()` supaya guard 64 byte UTF-8 dan encoding konsisten. `parse_callback_data` / `callback_parts` men-decode per bagian.
 13. **Formatting.** Jangan menyisipkan input user ke HTML tanpa `escape_html`/`html` tag/`raw` yang disengaja. `html` tag meng-escape semua interpolasi non-`raw`.
-14. **Generated files.** Jangan edit `telegram/*.generated.ts`; ubah `scripts/generate-types.mjs` + `scripts/api.json`, lalu `npm run gen`. Jangan edit `dist/`; bangun ulang via `npm run build:lib`.
+14. **Generated files.** Jangan edit `telegram/*_generated.ts`; ubah `scripts/generate-types.mjs` + `scripts/api.json`, lalu `npm run gen`. Jangan edit `dist/`; bangun ulang via `npm run build:lib`.
 15. **Dokumentasi.** Perubahan perilaku publik / packaging / cara install harus memperbarui `README.md`; perubahan arsitektur/aturan harus memperbarui `AGENTS.md`.
 
 ---
@@ -508,7 +508,7 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 
 1. Ganti `scripts/api.json` dengan spec terbaru (format PaulSonOfLars).
 2. `npm run gen`.
-3. Periksa diff `src/lib/tgbot/telegram/types.generated.ts` dan `methods.generated.ts`; cek tipe/update baru.
+3. Periksa diff `src/lib/tgbot/telegram/types_generated.ts` dan `methods_generated.ts`; cek tipe/update baru.
 4. Sesuaikan set tipe pesan di `context.ts` / `bot.ts` bila perlu; cek test/compiled masih cocok.
 5. `npm run check`; commit source + `dist/` hasil build ulang.
 

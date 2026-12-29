@@ -36,7 +36,7 @@ declare module 'sdk' {
     parameters?: Record<string, unknown>;
   }
 
-  export const api: import('./telegram/methods.generated.ts').BotApi;
+  export const api: import('./telegram/methods_generated.ts').BotApi;
   export const db: any;
   export const fetch: import('./runtime.ts').FetchLike;
   export const cache: import('./runtime.ts').KeyValueStore;
@@ -46,7 +46,7 @@ declare module 'sdk' {
 }
 
 declare module 'sdk/api' {
-  export const api: import('./telegram/methods.generated.ts').BotApi;
+  export const api: import('./telegram/methods_generated.ts').BotApi;
   export const BotApiError: typeof import('sdk').BotApiError;
 }
 
