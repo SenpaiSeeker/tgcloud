@@ -149,7 +149,7 @@ Jangan import `'tgcloud-bot'` dari modul yang di-deploy ke tgcloud — runtime t
 npm install
 npx tgcloud login          # tempel token dari BotFather (menu Serverless)
 npm run gen                # opsional — regenerate tipe dari scripts/api.json
-npm run check              # typecheck + build (tgcloud/ + dist/) + 66 test
+npm run check              # typecheck + build (tgcloud/ + dist/) + 67 test
 npm run deploy             # build + tgcloud push
 npm run pack:check         # lihat isi tarball npm (`tgcloud-bot-*.tgz`)
 ```
@@ -204,7 +204,7 @@ Handler menerima payload sesuai tipe update (`Message`, `CallbackQuery`, ...), `
 |------|---------------|
 | Bot API | `ctx.api` bertipe `BotApi` penuh; parameter method tervalidasi compile-time (`BotApiParamsOf<M>`, `BotApiResultOf<M>`, `InputFile` dari `sdk`) |
 | Context | `ctx.type/payload/update/from/chat/chat_id/user_id/text/caption/data/command/args`, `callback_rest`, `callback_parts`, `callback_match`, `hears_match`, `ctx.state` |
-| Kirim | `reply`, `reply_html`, `reply_markdown`, `reply_long` (auto-split 4096), `reply_photo/document/video/media_group/location`, `chat_action`, `answer`, `react` |
+| Kirim | `reply`, `reply_html`, `reply_markdown`, `reply_rich` (rich message HTML/blocks), `reply_long` (auto-split 4096), `reply_photo/document/video/media_group/location`, `chat_action`, `answer`, `react` |
 | Edit | `edit`, `edit_html`, `edit_markup`, `delete_message` |
 | Router | `use`, `on(type\|types\|'*')`, `command(name\|names, fn, { include_edited })`, `hears(string\|RegExp)`, `callback(prefix\|RegExp\|predicate)`, `filter(pred, fn)`, `otherwise`, `catch`, `handler(type)`, `dispatch` |
 | Middleware | `(ctx, next) => ...`; handler terminal kecuali memanggil `next()`; error ditangkap `bot.catch` |
@@ -229,7 +229,7 @@ Handler menerima payload sesuai tipe update (`Message`, `CallbackQuery`, ...), `
 
 ## Test
 
-`npm test` menjalankan build (`tgcloud/` + `dist/`) lalu 66 test `node:test` (Node 26, native TS):
+`npm test` menjalankan build (`tgcloud/` + `dist/`) lalu 67 test `node:test` (Node 26, native TS):
 
 - unit: format, command, keyboard/callback_data, keys, session, context, errors, filters, entry (`define_*`, `reschedule`), `create_bot`
 - router: urutan middleware, short-circuit, command/mention, `hears`, callback prefix/RegExp/predicate, fallback, error handler

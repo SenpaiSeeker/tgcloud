@@ -8,12 +8,14 @@ import type {
   SendMediaGroupParams,
   SendMessageParams,
   SendPhotoParams,
+  SendRichMessageParams,
   SendVideoParams,
 } from './telegram/methods.generated.ts';
 import type {
   CallbackQuery,
   Chat,
   InlineKeyboardMarkup,
+  InputRichMessage,
   Message,
   ReactionType,
   Update,
@@ -208,6 +210,15 @@ export class Context<T = unknown> {
 
   reply_markdown(text: string, extra: Omit<SendMessageParams, 'chat_id' | 'text'> = {}): Promise<Message> {
     return this.reply(text, { ...extra, parse_mode: 'MarkdownV2' });
+  }
+
+  /** Sends a rich message (tables, buttons, ...). A string is treated as `html`. */
+  async reply_rich(
+    rich_message: string | InputRichMessage,
+    extra: Omit<SendRichMessageParams, 'chat_id' | 'rich_message'> = {},
+  ): Promise<Message> {
+    const payload: InputRichMessage = typeof rich_message === 'string' ? { html: rich_message } : rich_message;
+    return this.api.sendRichMessage({ ...extra, chat_id: this.require_chat_id(), rich_message: payload });
   }
 
   /** Splits plain text into <= 4096-char chunks and sends them in order. No parse_mode splitting awareness. */

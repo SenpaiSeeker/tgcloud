@@ -12,7 +12,7 @@ Panduan orientasi untuk coding agent yang bekerja di repo ini. Baca seluruhnya s
   2. `npm run build:lib` → `dist/` (package npm: JS + `.d.ts` + `sdk.d.ts`; **di-commit**, jangan hapus dari git).
 - Runtime tgcloud hanya menjalankan **`.js` murni** di dalam `tgcloud/`, tanpa `node_modules`, tanpa Node builtin (`fs`, `path`, `Buffer`, timer), dan hanya bisa import modul `'sdk'` + modul relatif. Karena itu TS di-compile dulu, dan library di project lain di-vendor lewat `tgcloud-bot sync`.
 - **Aturan emas:** import top-level `'sdk'` hanya boleh ada di `src/lib/tgbot/tgcloud_runtime.ts`. Modul library lain wajib *pure* (bisa jalan di Node biasa tanpa `sdk`).
-- Cara verifikasi standar: `npm run check` (typecheck + build `tgcloud/` + build `dist/` + test). Saat ini **66 test**, semua harus hijau.
+- Cara verifikasi standar: `npm run check` (typecheck + build `tgcloud/` + build `dist/` + test). Saat ini **67 test**, semua harus hijau.
 - Jangan edit file generated (`src/lib/tgbot/telegram/*.generated.ts`) atau `dist/` manual. Regenerate lewat script.
 - Jangan commit: `tgcloud/`, `node_modules/`, `.tgcloud/`, `*.tgz`, token/credential.
 
@@ -189,7 +189,7 @@ interface Runtime {
 - `from` → `payload.from ?? payload.user`. `chat` → `payload.chat ?? callback_query.message.chat`. `chat_id`, `user_id` turunan keduanya.
 - `text`, `caption` dari `source_message()`; `data` dari `callback_query.data`; `args` dari `command.args`; `callback_rest` dari `state.callback_rest`; `callback_parts` = split `:` lalu `decodeURIComponent` per part (fallback raw bila decode gagal); `callback_match` dan `hears_match` dari `state`.
 - Pengiriman (semua override `chat_id` setelah spread `extra`, kecuali `edit` yang menaruh target setelah `extra`):
-  - `reply(text, extra?)`, `reply_html` (paksa `parse_mode: 'HTML'`), `reply_markdown` (`'MarkdownV2'`), `reply_long(text, extra?, limit=4096)` (split via `split_text`, kirim berurutan), `reply_photo`, `reply_document`, `reply_video`, `reply_media_group`, `reply_location`, `chat_action(action)`.
+  - `reply(text, extra?)`, `reply_html` (paksa `parse_mode: 'HTML'`), `reply_markdown` (`'MarkdownV2'`), `reply_rich(rich_message, extra?)` (`sendRichMessage`; string = `{ html }`), `reply_long(text, extra?, limit=4096)` (split via `split_text`, kirim berurutan), `reply_photo`, `reply_document`, `reply_video`, `reply_media_group`, `reply_location`, `chat_action(action)`.
   - Tanpa chat → lempar `TgError('NO_CHAT', ...)`.
 - Editing: target ditentukan `edit_target()`: callback dengan `inline_message_id` → itu; callback dengan `message.chat` + `message_id` → itu; selain itu `source_message()`. `edit`, `edit_html`, `edit_markup(reply_markup?, extra?)` (tanpa markup = hapus inline keyboard). Tidak ada target → `TgError('NO_EDIT_TARGET')`.
 - `delete_message()` → `false` bila tidak ada source message; error 400 "message to delete not found" / "message can't be deleted" dianggap sukses (`true`), error lain dilempar.
@@ -467,7 +467,7 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 - `test/helpers.ts`: `user`, `chat`, `message`, `callback_query`, `inline_query`, `update` factories; `make_runtime(stubs?)` → `{ runtime, calls, kv, cache, tasks }` — runtime dengan `api` mock singleton, `kv`/`cache` **instance baru** (bukan singleton mock), `tasks` per-harness, `now: () => 1767000000`; `calls_of(calls, method)` filter.
 - Test `misc.test.ts` (`create_bot`) dan `compiled.test.ts` memakai runtime live dari `create_tgcloud_runtime()` sehingga menyentuh singleton `kv`/`cache`/`__calls` di mock; panggil `__reset_mock()` di awal test.
 
-### 8.3 Cakupan saat ini (66 test)
+### 8.3 Cakupan saat ini (67 test)
 
 | File | Fokus |
 |---|---|
@@ -475,7 +475,7 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 | `command.test.ts` | `parse_command` (mention, argumen, malformed), `split_args` kutip |
 | `keyboard.test.ts` | `callback_data`/`parse_callback_data` roundtrip + guard 64 byte, `utf8_length`, semua builder |
 | `keys-session.test.ts` | FNV hash, sanitasi key, `SessionStore` CRUD/ttl, `session_store` scope |
-| `context.test.ts` | getter Context, semua reply helper + parameter, `reply_long`, `NO_CHAT`, callback answer/edit/markup/delete/react, inline edit target, session isolasi |
+| `context.test.ts` | getter Context, semua reply helper + parameter, `reply_rich`, `reply_long`, `NO_CHAT`, callback answer/edit/markup/delete/react, inline edit target, session isolasi |
 | `conversation.test.ts` | langkah + validasi + selesai, cancel, pass-through command, non-text, per-user + ttl, `is_active`/`start`, `cancel_text` |
 | `ratelimit.test.ts` | limit + `on_limited`, per user, scope chat/global/custom key, kv vs cache, validasi |
 | `bot.test.ts` | urutan middleware + `next`, short-circuit, command/mention, `hears`, callback prefix/RegExp/predicate, `on` array/tipe, `filter`, `handler(type)` + `ctx.update`, error → `catch`, return false |
@@ -581,7 +581,7 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 
 Sebelum menyelesaikan tugas, pastikan:
 
-- [ ] `npm run check` hijau (typecheck + build `tgcloud/` + build `dist/` + 66 test atau lebih).
+- [ ] `npm run check` hijau (typecheck + build `tgcloud/` + build `dist/` + 67 test atau lebih).
 - [ ] Perubahan library di `src/lib/tgbot/**` sudah tercermin di `dist/**` (commit keduanya) dan tidak ada import `sdk` baru di luar `tgcloud_runtime.ts`/`tgcloud.ts`.
 - [ ] Semua import relatif source ber-ekstensi `.ts`; deklarasi `dist/*.d.ts` tidak mengandung specifier `.ts` (dicek `package.test.ts`).
 - [ ] Jika menyentuh CLI/packaging: `test/package.test.ts` lolos; `npm run pack:check` wajar (tidak ada test/contoh yang tidak sengaja ikut); idealnya smoke-test install tarball di folder temp.

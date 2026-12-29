@@ -64,6 +64,26 @@ test('reply helpers hit the Bot API with the right parameters', async () => {
   assert.deepEqual(h.calls[8], { method: 'sendChatAction', params: { chat_id: 55, action: 'typing' } });
 });
 
+test('reply_rich sends sendRichMessage with html or an InputRichMessage', async () => {
+  const h = make_runtime();
+  const ctx = new Context({ type: 'message', payload: message({ chat: chat({ id: 55 }) }), runtime: h.runtime });
+
+  await ctx.reply_rich('<table></table>');
+  assert.deepEqual(h.calls[0], {
+    method: 'sendRichMessage',
+    params: { chat_id: 55, rich_message: { html: '<table></table>' } },
+  });
+
+  await ctx.reply_rich({ html: '<b>x</b>' }, { disable_notification: true });
+  assert.deepEqual(h.calls[1], {
+    method: 'sendRichMessage',
+    params: { disable_notification: true, chat_id: 55, rich_message: { html: '<b>x</b>' } },
+  });
+
+  const no_chat = new Context({ type: 'poll', payload: { id: 'p1' } as any, runtime: h.runtime });
+  await assert.rejects(() => no_chat.reply_rich('x'), (err: unknown) => err instanceof TgError && err.code === 'NO_CHAT');
+});
+
 test('reply_long splits plain text into <= 4096 char messages', async () => {
   const h = make_runtime();
   const ctx = new Context({ type: 'message', payload: message({ chat: chat({ id: 55 }) }), runtime: h.runtime });

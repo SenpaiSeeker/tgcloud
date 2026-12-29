@@ -1,5 +1,5 @@
-import type { BotApi, AnswerCallbackQueryParams, EditMessageReplyMarkupParams, EditMessageTextParams, SendDocumentParams, SendLocationParams, SendMediaGroupParams, SendMessageParams, SendPhotoParams, SendVideoParams } from './telegram/methods.generated.js';
-import type { CallbackQuery, Chat, InlineKeyboardMarkup, Message, ReactionType, Update, User } from './telegram/types.generated.js';
+import type { BotApi, AnswerCallbackQueryParams, EditMessageReplyMarkupParams, EditMessageTextParams, SendDocumentParams, SendLocationParams, SendMediaGroupParams, SendMessageParams, SendPhotoParams, SendRichMessageParams, SendVideoParams } from './telegram/methods.generated.js';
+import type { CallbackQuery, Chat, InlineKeyboardMarkup, InputRichMessage, Message, ReactionType, Update, User } from './telegram/types.generated.js';
 import type { InputFile } from 'sdk';
 import type { Runtime } from './runtime.js';
 import type { TgHandlerContext, UpdateType } from './types.js';
@@ -56,6 +56,8 @@ export declare class Context<T = unknown> {
     reply(text: string, extra?: Omit<SendMessageParams, 'chat_id' | 'text'>): Promise<Message>;
     reply_html(text: string, extra?: Omit<SendMessageParams, 'chat_id' | 'text'>): Promise<Message>;
     reply_markdown(text: string, extra?: Omit<SendMessageParams, 'chat_id' | 'text'>): Promise<Message>;
+    /** Sends a rich message (tables, buttons, ...). A string is treated as `html`. */
+    reply_rich(rich_message: string | InputRichMessage, extra?: Omit<SendRichMessageParams, 'chat_id' | 'rich_message'>): Promise<Message>;
     /** Splits plain text into <= 4096-char chunks and sends them in order. No parse_mode splitting awareness. */
     reply_long(text: string, extra?: Omit<SendMessageParams, 'chat_id' | 'text'>, limit?: number): Promise<Message[]>;
     reply_photo(photo: string | InputFile, extra?: Omit<SendPhotoParams, 'chat_id' | 'photo'>): Promise<Message>;

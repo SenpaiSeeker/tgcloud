@@ -208,6 +208,8 @@ function default_response(method: string, params: any): unknown {
       return { message_id: __calls.length, chat: { id: params.chat_id, type: 'private' }, date: 1767000000 };
     case 'sendMediaGroup':
       return [{ message_id: __calls.length, chat: { id: params.chat_id, type: 'private' }, date: 1767000000 }];
+    case 'sendRichMessage':
+      return { message_id: __calls.length, chat: { id: params.chat_id, type: 'private' }, date: 1767000000 };
     case 'editMessageText':
       return {
         message_id: params.message_id ?? 1,
