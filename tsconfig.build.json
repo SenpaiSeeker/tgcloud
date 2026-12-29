@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "rootDir": "src/lib/tgbot",
+    "outDir": "dist",
+    "declaration": true
+  },
+  "include": ["src/lib/tgbot/**/*.ts", "src/lib/tgbot/**/*.d.ts"]
+}

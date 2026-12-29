@@ -1,16 +1,57 @@
 {
   "name": "tgcloud-bot",
   "version": "1.0.0",
-  "private": true,
   "type": "module",
   "description": "TypeScript Telegram bot framework for Telegram Serverless (tgcloud), plus a ready-to-deploy example bot",
+  "keywords": [
+    "telegram",
+    "bot",
+    "tgcloud",
+    "serverless",
+    "typescript"
+  ],
+  "homepage": "https://github.com/SenpaiSeeker/tgcloud#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/SenpaiSeeker/tgcloud.git"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./tgcloud": {
+      "types": "./dist/tgcloud.d.ts",
+      "import": "./dist/tgcloud.js",
+      "default": "./dist/tgcloud.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "tgcloud-bot": "./bin/tgcloud-bot.mjs"
+  },
+  "files": [
+    "dist",
+    "src/lib/tgbot",
+    "bin",
+    "README.md"
+  ],
   "scripts": {
     "gen": "node scripts/generate-types.mjs",
     "build": "tsc -p tsconfig.json",
+    "build:lib": "tsc -p tsconfig.build.json && node scripts/postbuild-lib.mjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "pretest": "npm run build",
+    "pretest": "npm run build && npm run build:lib",
     "test": "node --import ./test/setup.ts --test test/*.test.ts",
     "check": "npm run typecheck && npm test",
+    "prepare": "npm run build:lib",
+    "pack:check": "npm pack --dry-run",
     "deploy": "npm run build && tgcloud push",
     "status": "tgcloud status",
     "run": "tgcloud run"

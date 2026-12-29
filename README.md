@@ -4,6 +4,8 @@ Library TypeScript lengkap untuk bot Telegram di **Telegram Serverless (tgcloud)
 
 Asumsi: runtime tgcloud hanya menjalankan file `.js` murni di dalam `tgcloud/` (tanpa `node_modules`, tanpa `Buffer`, tanpa timer, hanya `sdk` + modul relatif). Karena itu source TypeScript ada di `src/` dan di-compile `tsc` ke `tgcloud/`. **`tgcloud push` tidak melakukan build** — selalu pakai `npm run deploy` (build + push).
 
+Repo ini sekaligus package npm `tgcloud-bot` (`dist/` + CLI `tgcloud-bot sync`) supaya library bisa dipasang ke project tgcloud lain — lihat [Pasang di project lain](#pasang-di-project-lain).
+
 ## Struktur
 
 ```
@@ -15,7 +17,7 @@ src/
     sdk.d.ts                 deklarasi ambient modul `sdk`, `sdk/api`, `sdk/fetch`, `sdk/tasks`, `sdk/db`
     runtime.ts               interface Runtime (api, kv, cache, tasks, fetch, now)
     tgcloud_runtime.ts       satu-satunya file yang import 'sdk' (create_tgcloud_runtime)
-    tgcloud.ts               create_bot() untuk runtime live
+    tgcloud.ts               entry live: create_bot(), create_tgcloud_runtime(), kelas error sdk
     types.ts                 UpdatePayloads, UpdateType, Context, Handler, Middleware, TgError
     context.ts               Context<T>: getter + shortcut reply/edit/session
     bot.ts                   Bot: router + middleware chain, handler(type) untuk tgcloud
@@ -29,19 +31,117 @@ src/
     errors.ts                is_bot_api_error, is_flood_wait, get_retry_after, with_retries
     keys.ts                  storage_key: sanitasi key kv/cache
     entry.ts                 define_handler, define_task, define_endpoint, reschedule
-    index.ts                 barrel export
+    index.ts                 barrel export murni (tanpa import 'sdk')
   lib/bot.ts                 bot contoh (semua fitur)
   handlers/                  message.ts, callback_query.ts, inline_query.ts
   tasks/remind.ts            contoh task (/remind)
   endpoints/me.ts            contoh endpoint Mini App
   schema.ts                  placeholder schema db
+bin/tgcloud-bot.mjs          CLI: `tgcloud-bot sync [target] [--js-only|--ts-only]`
+dist/                        build package npm (JS + .d.ts) — di-commit supaya install dari GitHub tetap jalan
 scripts/
   api.json                   spec Bot API mentah (PaulSonOfLars/telegram-bot-api-spec)
   generate-types.mjs         generator tipe + method
+  postbuild-lib.mjs          rewrite import `.ts` → `.js` di dist + salin sdk.d.ts
 test/                        test suite (node:test, mock `sdk` via module.registerHooks)
-tgcloud/                     hasil build (gitignored) — inilah yang di-push
+tsconfig.json                build contoh + library → tgcloud/
+tsconfig.build.json          build library saja → dist/ (npm package)
+tgcloud/                     hasil build contoh (gitignored) — inilah yang di-push
 tgcloud.jsonc                konfigurasi project/schedules
 ```
+
+## Pasang di project lain
+
+Package `tgcloud-bot` (ESM, Node ≥ 20). Runtime tgcloud tidak bisa me-resolve import `node_modules` di dalam `tgcloud/`, jadi library di-vendor ke project tujuan lewat CLI:
+
+```bash
+# di project tujuan
+npm install --save-dev github:SenpaiSeeker/tgcloud
+npx tgcloud-bot sync
+```
+
+`sync` menyalin dua hal ke target (default: current directory):
+
+| Sumber di package | Tujuan | Untuk |
+|---|---|---|
+| `dist/*.js` | `tgcloud/lib/tgbot/*.js` | project yang deploy JS langsung |
+| `src/lib/tgbot/*.ts` | `src/lib/tgbot/*.ts` | project TS yang compile `src/` → `tgcloud/` |
+
+Flag: `--js-only` (hanya `tgcloud/lib/tgbot`), `--ts-only` (hanya `src/lib/tgbot`), target lain: `npx tgcloud-bot sync ../bot-lain`. Sync idempotent — jalankan lagi setelah update library untuk menimpa file library.
+
+### Mode TS (`src/` → `tgcloud/`)
+
+`package.json` project tujuan: `"type": "module"`, devDependency `typescript` + `@types/node` (untuk tipe `console`). `tsconfig.json` minimal:
+
+```json
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022"],
+    "types": ["node"],
+    "rootDir": "src",
+    "outDir": "tgcloud",
+    "strict": true,
+    "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
+    "verbatimModuleSyntax": true,
+    "erasableSyntaxOnly": true,
+    "noEmitOnError": true,
+    "skipLibCheck": true
+  },
+  "include": ["src/**/*.ts", "src/**/*.d.ts"]
+}
+```
+
+```ts
+// src/lib/bot.ts
+import { callback_data, html, inline_button, inline_keyboard } from './tgbot/index.ts';
+import { create_bot } from './tgbot/tgcloud.ts';
+
+export const bot = create_bot({ username: 'MyBot' });
+
+bot.command('start', async (ctx) => {
+  await ctx.reply_html(html`<b>Halo, ${ctx.from?.first_name}</b>`, {
+    reply_markup: inline_keyboard([[inline_button('Menu', callback_data('menu', 'open'))]]),
+  });
+});
+```
+
+```ts
+// src/handlers/message.ts
+import { bot } from '../lib/bot.ts';
+export default bot.handler('message');
+```
+
+Build `tsc -p tsconfig.json` — library ikut ter-compile ke `tgcloud/lib/tgbot/`, lalu `npx tgcloud push`.
+
+### Mode JS langsung
+
+`npx tgcloud-bot sync --js-only`, lalu:
+
+```js
+// tgcloud/lib/bot.js
+import { callback_data, html, inline_button, inline_keyboard } from './tgbot/index.js';
+import { create_bot } from './tgbot/tgcloud.js';
+
+export const bot = create_bot({ username: 'MyBot' });
+```
+
+```js
+// tgcloud/handlers/message.js
+import { bot } from '../lib/bot.js';
+export default bot.handler('message');
+```
+
+### Import package langsung (test/script lokal)
+
+- `import { html, Bot, Context, Conversation, ... } from 'tgcloud-bot'` — entry murni tanpa `sdk`, jalan di Node biasa.
+- `import { create_bot, create_tgcloud_runtime, BotApiError } from 'tgcloud-bot/tgcloud'` — butuh modul `'sdk'` (hanya ada di runtime tgcloud atau saat di-mock).
+- `import type { Update, Message, BotApi } from 'tgcloud-bot'` — tipe lengkap; deklarasi ambient `'sdk'` ikut terbawa di `dist/sdk.d.ts`.
+
+Jangan import `'tgcloud-bot'` dari modul yang di-deploy ke tgcloud — runtime tidak resolve `node_modules`; di sana pakai salinan relatif hasil `sync`.
 
 ## Mulai
 
@@ -49,8 +149,9 @@ tgcloud.jsonc                konfigurasi project/schedules
 npm install
 npx tgcloud login          # tempel token dari BotFather (menu Serverless)
 npm run gen                # opsional — regenerate tipe dari scripts/api.json
-npm run check              # typecheck + build + 61 test
+npm run check              # typecheck + build (tgcloud/ + dist/) + 66 test
 npm run deploy             # build + tgcloud push
+npm run pack:check         # lihat isi tarball npm (`tgcloud-bot-*.tgz`)
 ```
 
 Test cepat di cloud tanpa deploy penuh:
@@ -63,7 +164,8 @@ npm run run -- handlers/message '{"message_id":1,"date":1767000000,"chat":{"id":
 
 ```ts
 // src/lib/bot.ts
-import { create_bot, html, inline_button, inline_keyboard, callback_data } from './tgbot/index.ts';
+import { html, inline_button, inline_keyboard, callback_data } from './tgbot/index.ts';
+import { create_bot } from './tgbot/tgcloud.ts';
 
 export const bot = create_bot({ username: 'MyBot' });
 
@@ -127,12 +229,13 @@ Handler menerima payload sesuai tipe update (`Message`, `CallbackQuery`, ...), `
 
 ## Test
 
-`npm test` menjalankan build lalu 61 test `node:test` (Node 26, native TS):
+`npm test` menjalankan build (`tgcloud/` + `dist/`) lalu 66 test `node:test` (Node 26, native TS):
 
 - unit: format, command, keyboard/callback_data, keys, session, context, errors, filters, entry (`define_*`, `reschedule`), `create_bot`
 - router: urutan middleware, short-circuit, command/mention, `hears`, callback prefix/RegExp/predicate, fallback, error handler
 - conversation: langkah, validasi, cancel, pass-through command lain, per-user + ttl
 - rate limit: per user, global, custom key, kv vs cache
+- **package**: bentuk `package.json` (`exports`, `bin`, `files`), deklarasi `dist/*.d.ts` memakai specifier `.js` + reference `sdk.d.ts`, entry murni `dist/index.js` tanpa `sdk`, entry `dist/tgcloud.js`, dan CLI `tgcloud-bot sync` (`--js-only`, `--ts-only`, copy JS + TS ke target)
 - **compiled**: meng-import langsung `tgcloud/handlers/*.js`, `tgcloud/tasks/remind.js`, `tgcloud/endpoints/me.js` dan menjalankan alur `/start`, callback, percakapan feedback, inline query, `/remind` + task, endpoint — dengan `sdk` di-mock lewat `module.registerHooks` (`test/setup.ts`).
 
 ## Deploy

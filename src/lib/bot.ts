@@ -2,7 +2,6 @@
 import {
   Conversation,
   callback_data,
-  create_bot,
   html,
   inline_button,
   inline_keyboard,
@@ -15,6 +14,7 @@ import {
   type Context,
   type InlineQueryResult,
 } from './tgbot/index.ts';
+import { create_bot } from './tgbot/tgcloud.ts';
 
 export const bot = create_bot();
 

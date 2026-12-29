@@ -1,4 +1,5 @@
-import { create_tgcloud_runtime, define_task } from '../lib/tgbot/index.ts';
+import { define_task } from '../lib/tgbot/index.ts';
+import { create_tgcloud_runtime } from '../lib/tgbot/tgcloud.ts';
 
 type RemindInput = {
   chat_id: number;

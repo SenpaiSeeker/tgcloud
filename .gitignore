@@ -2,3 +2,4 @@ node_modules/
 .tgcloud/
 tgcloud/
 *.log
+*.tgz
