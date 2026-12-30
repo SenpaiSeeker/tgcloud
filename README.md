@@ -4,7 +4,7 @@ Library TypeScript lengkap untuk bot Telegram di **Telegram Serverless (tgcloud)
 
 Asumsi: runtime tgcloud hanya menjalankan file `.js` murni di dalam `tgcloud/` (tanpa `node_modules`, tanpa `Buffer`, tanpa timer, hanya `sdk` + modul relatif). Karena itu source TypeScript ada di `src/` dan di-compile `tsc` ke `tgcloud/`. **`tgcloud push` tidak melakukan build** — selalu pakai `npm run deploy` (build + push).
 
-Repo ini sekaligus package npm `tgcloud-bot` (`dist/` + CLI `tgcloud-bot sync`) supaya library bisa dipasang ke project tgcloud lain — lihat [Pasang di project lain](#pasang-di-project-lain).
+Repo ini sekaligus package npm `tgcloud-bot` (`src/` + CLI `tgcloud-bot sync`; `dist/` dibangun saat install/pack) supaya library bisa dipasang ke project tgcloud lain — lihat [Pasang di project lain](#pasang-di-project-lain).
 
 ## Struktur
 
@@ -37,8 +37,8 @@ src/
   tasks/remind.ts            contoh task (/remind)
   endpoints/me.ts            contoh endpoint Mini App
   schema.ts                  placeholder schema db
-bin/tgcloud-bot.mjs          CLI: `tgcloud-bot sync [target] [--js-only|--ts-only]`
-dist/                        build package npm (JS + .d.ts) — di-commit supaya install dari GitHub tetap jalan
+src/cli/tgcloud-bot.mjs      CLI: `tgcloud-bot sync [target] [--js-only|--ts-only]`
+dist/                        build package npm (JS + .d.ts), gitignored — dibangun `npm run build:lib` / `prepare`
 scripts/
   api.json                   spec Bot API mentah (PaulSonOfLars/telegram-bot-api-spec)
   generate-types.mjs         generator tipe + method

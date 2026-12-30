@@ -9,12 +9,12 @@ Panduan orientasi untuk coding agent yang bekerja di repo ini. Baca seluruhnya s
 - Repo ini adalah **library TypeScript untuk bot Telegram di Telegram Serverless (tgcloud)** sekaligus **bot contoh siap deploy** dan **package npm `tgcloud-bot`** dengan CLI `tgcloud-bot sync`.
 - Ada **dua build berbeda** dari source yang sama:
   1. `npm run build` → `tgcloud/` (contoh bot + library, untuk `tgcloud push`; **gitignored**).
-  2. `npm run build:lib` → `dist/` (package npm: JS + `.d.ts` + `sdk.d.ts`; **di-commit**, jangan hapus dari git).
+  2. `npm run build:lib` → `dist/` (package npm: JS + `.d.ts` + `sdk.d.ts`; **gitignored**, dibangun ulang oleh `prepare` saat install/pack).
 - Runtime tgcloud hanya menjalankan **`.js` murni** di dalam `tgcloud/`, tanpa `node_modules`, tanpa Node builtin (`fs`, `path`, `Buffer`, timer), dan hanya bisa import modul `'sdk'` + modul relatif. Karena itu TS di-compile dulu, dan library di project lain di-vendor lewat `tgcloud-bot sync`.
 - **Aturan emas:** import top-level `'sdk'` hanya boleh ada di `src/lib/tgbot/tgcloud_runtime.ts`. Modul library lain wajib *pure* (bisa jalan di Node biasa tanpa `sdk`).
 - Cara verifikasi standar: `npm run check` (typecheck + build `tgcloud/` + build `dist/` + test). Saat ini **67 test**, semua harus hijau.
 - Jangan edit file generated (`src/lib/tgbot/telegram/*_generated.ts`) atau `dist/` manual. Regenerate lewat script.
-- Jangan commit: `tgcloud/`, `node_modules/`, `.tgcloud/`, `*.tgz`, token/credential.
+- Jangan commit: `tgcloud/`, `dist/`, `node_modules/`, `.tgcloud/`, `*.tgz`, token/credential.
 
 ---
 
@@ -26,7 +26,7 @@ Tiga peran dalam satu repo:
 |---|---|---|---|
 | Library runtime | `src/lib/tgbot/**` | `tgcloud/lib/tgbot/**` (contoh) & `dist/**` (npm) | bot tgcloud, project lain |
 | Bot contoh | `src/lib/bot.ts`, `src/handlers/`, `src/tasks/`, `src/endpoints/`, `src/schema.ts` | `tgcloud/**` | Telegram via `tgcloud push` |
-| Package npm + CLI | `package.json`, `bin/tgcloud-bot.mjs`, `scripts/postbuild-lib.mjs` | `dist/`, `bin/` | project tgcloud lain (`tgcloud-bot sync`) |
+| Package npm + CLI | `package.json`, `src/cli/tgcloud-bot.mjs`, `scripts/postbuild-lib.mjs` | `dist/` (gitignored) | project tgcloud lain (`tgcloud-bot sync`) |
 
 Spesifikasi Bot API yang di-type: **Bot API 10.5 (22 November 2026)** — 425 tipe, 194 method, di-generate dari `scripts/api.json` (sumber: PaulSonOfLars/telegram-bot-api-spec).
 
@@ -74,7 +74,7 @@ Fakta platform yang membentuk seluruh desain library:
 ├── tsconfig.json                     build contoh + library → tgcloud/
 ├── tsconfig.build.json               build library saja → dist/ (declaration: true)
 ├── tgcloud.jsonc                     config tgcloud (schedules masih dikomentari)
-├── .gitignore                        node_modules/, .tgcloud/, tgcloud/, *.log, *.tgz
+├── .gitignore                        node_modules/, .tgcloud/, tgcloud/, dist/, *.log, *.tgz
 │
 ├── src/
 │   ├── lib/tgbot/                    ★ LIBRARY (satu-satunya bagian yang di-publish)
@@ -109,12 +109,12 @@ Fakta platform yang membentuk seluruh desain library:
 │   ├── endpoints/me.ts               contoh endpoint Mini App + define_endpoint
 │   └── schema.ts                     placeholder schema db (komentar contoh Drizzle-like, export {})
 │
-├── bin/tgcloud-bot.mjs               CLI Node ESM (tidak di-compile): sync | --help | --version
+├── src/cli/tgcloud-bot.mjs           CLI Node ESM (tidak di-compile): sync | --help | --version
 ├── scripts/
 │   ├── api.json                      spec Bot API mentah (input generator)
 │   ├── generate-types.mjs            generator → src/lib/tgbot/telegram/*_generated.ts
 │   └── postbuild-lib.mjs             post-process dist/ setelah tsc -p tsconfig.build.json
-├── dist/                             ★ HASIL build:lib, DI-COMMIT (JS + .d.ts + sdk.d.ts)
+├── dist/                             HASIL build:lib, GITIGNORED (JS + .d.ts + sdk.d.ts)
 ├── tgcloud/                          ★ HASIL build contoh, GITIGNORED (yang di-push ke tgcloud)
 └── test/
     ├── setup.ts                      registerHooks: map 'sdk*' → mock_sdk.ts
@@ -374,23 +374,23 @@ interface Runtime {
   2. Walk semua `dist/**/*.d.ts`, rewrite specifier relatif ber-ekstensi `.ts` → `.js` dengan regex `(['"])(\.[^'"]+)\.ts\1` → `$1$2.js$1`.
   3. Tambahkan `/// <reference path="./sdk.d.ts" />` di baris pertama `dist/index.d.ts` bila belum ada.
 - Konsekuensi: semua import relatif di source **wajib** berekstensi `.ts`; import relatif tanpa ekstensi tidak akan dibetulkan postbuild dan bisa merusak deklarasi.
-- `dist/` di-commit. Jika mengubah library, `npm run check` (atau `build:lib`) membangun ulang `dist/`, lalu commit perubahan `dist/` bersama `src/`.
+- `dist/` gitignored. Jika mengubah library, `npm run check` (atau `build:lib`) membangun ulang `dist/`; commit hanya source/test/docs.
 
 ### 6.4 `package.json` — bentuk package
 
-- `name: tgcloud-bot`, `type: module`, `main: ./dist/index.js`, `types: ./dist/index.d.ts`, `bin: { "tgcloud-bot": "./bin/tgcloud-bot.mjs" }`.
+- `name: tgcloud-bot`, `type: module`, `main: ./dist/index.js`, `types: ./dist/index.d.ts`, `bin: { "tgcloud-bot": "./src/cli/tgcloud-bot.mjs" }`.
 - `exports`:
   - `"."` → `types: ./dist/index.d.ts`, `import/default: ./dist/index.js` (pure, tanpa `sdk`).
   - `"./tgcloud"` → `types: ./dist/tgcloud.d.ts`, `import/default: ./dist/tgcloud.js` (butuh `sdk`).
   - `"./package.json"`.
   - Deep import ke file internal diblokir exports map — tambahkan entry baru di `exports` bila memang perlu subpath publik.
-- `files`: `["dist", "src/lib/tgbot", "bin", "README.md"]` — tarball hanya berisi itu (contoh bot, test, scripts, tsconfig tidak ikut). `npm pack --dry-run` saat ini ~62 file / ~213 kB.
+- `files`: `["dist", "src/lib/tgbot", "src/cli", "README.md"]` — tarball hanya berisi itu (contoh bot, test, scripts, tsconfig tidak ikut). `npm pack --dry-run` saat ini ~62 file / ~213 kB.
 - Runtime dependencies: **tidak ada**. DevDependencies: `@tgcloud/cli`, `@types/node`, `typescript`.
-- `prepare` menjalankan `build:lib`; namun npm 11 di environment ini memunculkan peringatan `allowScripts` yang bisa memblokir install-script. Karena itu `dist/` **wajib** tetap di-commit agar `npm install github:SenpaiSeeker/tgcloud` tetap berfungsi.
+- `prepare` menjalankan `build:lib` untuk membangun `dist/` saat install/pack dari git. Jika install-script diblokir npm, jalankan `npm run build:lib` manual; mode `--ts-only` tetap jalan karena memakai source TS yang di-track.
 
-### 6.5 CLI `bin/tgcloud-bot.mjs`
+### 6.5 CLI `src/cli/tgcloud-bot.mjs`
 
-- Node ESM murni (tidak lewat TS). Root package dihitung dari `import.meta.url` (`..` dari `bin/`). Versi dibaca dari `package.json`.
+- Node ESM murni (tidak lewat TS). Root package dihitung dari `import.meta.url` (`../..` dari `src/cli/`). Versi dibaca dari `package.json`.
 - Perintah:
   - `tgcloud-bot sync [target] [--js-only | --ts-only]` — default target `process.cwd()`. Validasi target harus direktori yang ada. Flag tak dikenal / argumen berlebih / `--js-only` + `--ts-only` → pesan error + exit 1. Tanpa argumen / `-h` / `--help` → usage. `-v` / `--version` → versi.
   - Copy JS: `dist/**/*.js` → `<target>/tgcloud/lib/tgbot/**` (hanya `.js`).
@@ -501,8 +501,8 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 2. Ekspor dari `src/lib/tgbot/index.ts` (pure). Jika butuh `sdk`, taruh di `tgcloud_runtime.ts`/`tgcloud.ts` dan ekspor dari `tgcloud.ts` saja.
 3. Tambah test di `test/` (unit + bila perlu E2E `compiled.test.ts`).
 4. `npm run check` → membangun `tgcloud/` + `dist/` dan menjalankan test.
-5. Cek `dist/` berubah sesuai (file `.js` + `.d.ts` baru; deklarasi memakai `.js`).
-6. Update `README.md` (API table/contoh) dan `AGENTS.md` bila arsitektur berubah. Commit `src/`, `test/`, `dist/`, docs.
+5. Cek `dist/` hasil build sesuai (file `.js` + `.d.ts` baru; deklarasi memakai `.js`); `dist/` gitignored dan tidak di-commit.
+6. Update `README.md` (API table/contoh) dan `AGENTS.md` bila arsitektur berubah. Commit `src/`, `test/`, docs.
 
 ### 9.2 Regenerate tipe Bot API
 
@@ -510,7 +510,7 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 2. `npm run gen`.
 3. Periksa diff `src/lib/tgbot/telegram/types_generated.ts` dan `methods_generated.ts`; cek tipe/update baru.
 4. Sesuaikan set tipe pesan di `context.ts` / `bot.ts` bila perlu; cek test/compiled masih cocok.
-5. `npm run check`; commit source + `dist/` hasil build ulang.
+5. `npm run check`; commit source + test + docs (bukan `dist/`).
 
 ### 9.3 Menambah handler / task / endpoint contoh
 
@@ -522,7 +522,7 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 
 ### 9.4 Mengubah CLI / packaging
 
-- Semua logika CLI di `bin/tgcloud-bot.mjs` (plain ESM Node, tidak di-compile). Jaga `#!/usr/bin/env node` dan mode executable.
+- Semua logika CLI di `src/cli/tgcloud-bot.mjs` (plain ESM Node, tidak di-compile). Jaga `#!/usr/bin/env node` dan mode executable.
 - Update `usage()`, output contoh import di `command_sync`, README, dan `test/package.test.ts` (test menjalankan CLI via `execFileSync` ke direktori temp).
 - Jika menambah file library baru: pastikan otomatis masuk `dist/` (build:lib) dan tersalin oleh sync (filter ekstensi). Jika menambah file non-library yang harus ikut package, ubah `files` di `package.json`.
 - Jika menambah subpath export di `package.json`, tambahkan test di `package.test.ts`. Jika menambah file yang di-reference deklarasi, pastikan postbuild menyalin/rewrite-nya.
@@ -539,7 +539,7 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 
 - **Jangan** menambahkan `export * from './tgcloud_runtime.ts'` atau `'./tgcloud.ts'` ke `index.ts`; itu membuat import root butuh `sdk` dan merusak mode Node biasa (test `package.test.ts` akan gagal).
 - **Jangan** memakai `import ... from '../../tgcloud/...'` di source library. `tgcloud/` hanya output contoh.
-- **Jangan** edit `dist/` atau generated files manual; selalu build/gen ulang. `dist/` di-commit supaya install dari GitHub tidak bergantung pada `prepare` yang bisa diblokir npm 11.
+- **Jangan** edit `dist/` atau generated files manual; selalu build/gen ulang. `dist/` gitignored; `prepare` membangunnya saat install/pack.
 - **Jangan** menambah relative import tanpa `.ts` di `src/`: `rewriteRelativeImportExtensions` + postbuild hanya mengubah yang berekstensi `.ts`; deklarasi `.d.ts` bisa menunjuk path invalid.
 - **Jangan** menambah Node builtin (`node:fs`, `node:path`, `Buffer`, `setTimeout`, `process`, `crypto`) ke `src/lib/tgbot` — runtime tgcloud tidak menyediakannya. Test boleh memakai Node API; library tidak.
 - **Jangan** pakai `TextEncoder` di library; sudah ada `utf8_length` tanpa asumsi platform.
@@ -568,7 +568,7 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 - **`text_matches` filter** tidak me-reset `RegExp.lastIndex` (berbeda dari `bot.hears`/`bot.callback` yang reset) — pakai regex tanpa flag `g`/`y` atau reset sendiri.
 - **`package.test.ts`** meng-hardcode `tgcloud-bot 1.0.0` di output CLI. Bump versi di `package.json` → update assertion itu. `--version` mengambil dari `pkg.version` dinamis.
 - **`test/compiled.test.ts`** bergantung pada `tgcloud/` hasil build; jangan jalankan sebelum `npm run build` (gunakan `npm test`/`npm run check`). Test package butuh `dist/` (`build:lib`).
-- **`tgcloud/` gitignored, `dist/` tracked.** Jangan hapus `dist/` dari git atau menambahkannya ke `.gitignore`; jangan commit `tgcloud/`, `.tgcloud/`, `node_modules/`, `*.tgz`.
+- **`tgcloud/` dan `dist/` gitignored.** Jangan commit `tgcloud/`, `dist/`, `.tgcloud/`, `node_modules/`, `*.tgz`.
 - **Credential**: jangan pernah mencetak/menulis token BotFather, isi `.tgcloud/`, atau URL remote yang memuat token ke output publik/commit/AGENTS. Jika perlu menyebut remote, pakai URL tanpa kredensial.
 - **Contoh bot punya `bot.otherwise`** yang membalas semua teks; test compiled bergantung pada perilaku ini (mis. `'Kamu bilang: ...'`). Mengubah fallback berarti update test.
 - **Contoh `feedback` conversation** menyimpan state di kv nyata (`conv_feedback`) pada runtime tgcloud; ttl 900 detik; setelah selesai menyimpan `feedback_last`. Test compiled memeriksa key `feedback_last` ada di singleton kv mock.
@@ -582,10 +582,10 @@ Catatan: `import 'tgcloud-bot'` di dalam modul yang di-deploy ke tgcloud **tidak
 Sebelum menyelesaikan tugas, pastikan:
 
 - [ ] `npm run check` hijau (typecheck + build `tgcloud/` + build `dist/` + 67 test atau lebih).
-- [ ] Perubahan library di `src/lib/tgbot/**` sudah tercermin di `dist/**` (commit keduanya) dan tidak ada import `sdk` baru di luar `tgcloud_runtime.ts`/`tgcloud.ts`.
+- [ ] Perubahan library di `src/lib/tgbot/**` sudah ter-build di `dist/**` (gitignored) dan tidak ada import `sdk` baru di luar `tgcloud_runtime.ts`/`tgcloud.ts`.
 - [ ] Semua import relatif source ber-ekstensi `.ts`; deklarasi `dist/*.d.ts` tidak mengandung specifier `.ts` (dicek `package.test.ts`).
 - [ ] Jika menyentuh CLI/packaging: `test/package.test.ts` lolos; `npm run pack:check` wajar (tidak ada test/contoh yang tidak sengaja ikut); idealnya smoke-test install tarball di folder temp.
 - [ ] Jika menyentuh contoh bot: `test/compiled.test.ts` lolos; `npm run build` menghasilkan `tgcloud/` yang valid (semua import relatif `.js`, hanya `'sdk'` yang bare).
 - [ ] `README.md` (dan `AGENTS.md`) diperbarui bila perilaku publik, API, instalasi, atau arsitektur berubah.
-- [ ] Tidak ada rahasia/token/path lokal yang ikut ter-commit; `git status` hanya berisi perubahan yang disengaja (termasuk `dist/` bila library berubah).
+- [ ] Tidak ada rahasia/token/path lokal yang ikut ter-commit; `git status` hanya berisi perubahan yang disengaja (tanpa `dist/`/`tgcloud/`).
 - [ ] Untuk perubahan yang perlu dilihat di GitHub: commit dan push ke remote (jangan pakai `--force` tanpa diminta).

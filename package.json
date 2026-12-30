@@ -34,12 +34,12 @@
     "./package.json": "./package.json"
   },
   "bin": {
-    "tgcloud-bot": "./bin/tgcloud-bot.mjs"
+    "tgcloud-bot": "./src/cli/tgcloud-bot.mjs"
   },
   "files": [
     "dist",
     "src/lib/tgbot",
-    "bin",
+    "src/cli",
     "README.md"
   ],
   "scripts": {

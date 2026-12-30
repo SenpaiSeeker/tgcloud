@@ -7,7 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const bin = join(root, 'bin', 'tgcloud-bot.mjs');
+const bin = join(root, 'src', 'cli', 'tgcloud-bot.mjs');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
 
 function run_cli(args: string[], cwd = root) {
@@ -38,8 +38,8 @@ test('package.json is shaped as an installable ESM package', () => {
   assert.equal(pkg.exports['.'].import, './dist/index.js');
   assert.equal(pkg.exports['./tgcloud'].types, './dist/tgcloud.d.ts');
   assert.equal(pkg.exports['./tgcloud'].import, './dist/tgcloud.js');
-  assert.equal(pkg.bin['tgcloud-bot'], './bin/tgcloud-bot.mjs');
-  for (const entry of ['dist', 'src/lib/tgbot', 'bin', 'README.md']) {
+  assert.equal(pkg.bin['tgcloud-bot'], './src/cli/tgcloud-bot.mjs');
+  for (const entry of ['dist', 'src/lib/tgbot', 'src/cli', 'README.md']) {
     assert.ok(pkg.files.includes(entry), `files includes ${entry}`);
   }
   assert.ok(existsSync(join(root, 'dist', 'index.js')));
